@@ -1,0 +1,71 @@
+<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Kerstquiz</title><meta name="claude:search" content="Een Nederlandse kerstquiz voor teams op tv of tablet. Spelers worden willekeurig in teams geloot, met kennisvragen, emoji-filmraadsels, muziek en deuntjes, en een puntentelling.">
+<style>
+body{margin:0;min-height:100vh;background:#0f2e22;color:#fdf6e3;font:2.2vmax Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2vmax;box-sizing:border-box}
+h1{font-size:4vmax;color:#f2c14e;margin:.3em}h2{font-size:2.8vmax;max-width:85vw;font-weight:400}
+button,textarea,input{font:inherit;border-radius:.4em;border:0;padding:.3em .8em;margin:.2em}
+a{color:#f2c14e}select{font:inherit}button{background:#b3261e;color:#fff;cursor:pointer}button:focus{outline:3px solid #f2c14e}
+.big{font-size:9vmax}.a{color:#f2c14e;font-size:3vmax;margin:.4em}
+.vid{position:relative;width:60vw;aspect-ratio:16/9;background:#000}.vid iframe{width:100%;height:100%;border:0;pointer-events:none}
+.c{position:absolute;left:0;right:0;background:#1b4a37;display:flex;align-items:center;justify-content:center}
+.teams{display:flex;gap:2vmax;flex-wrap:wrap;justify-content:center}.teams div{background:#1b4a37;padding:1vmax 2vmax;border-radius:1vmax}
+input.l{width:45vw;font-size:1.4vmax}
+#stage{min-height:9vmax}.gift{display:inline-block;font-size:5vmax;animation:shake .3s infinite}.gift.open{animation:pop .5s}.pop{animation:pop .6s cubic-bezier(.2,1.8,.4,1)}.big2{color:#f2c14e;margin:0}
+.fall{position:fixed;top:-8vh;pointer-events:none;animation:fall 3.5s linear forwards}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}@keyframes pop{0%{transform:scale(0)}}@keyframes fall{to{transform:translateY(120vh) rotate(360deg)}}
+.vid{position:relative;width:60vw;aspect-ratio:16/9;margin:auto;background:#000}.vid iframe{width:100%;height:100%;border:0}
+.cover{position:absolute;inset:-2px;background:#1b4a37;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:7vmax;pointer-events:none}.cover small{font-size:1.6vmax}
+</style><div id="app"></div>
+<script>
+const R=[
+{n:"Liedjes en verhalen",q:[["Op welke datum werd ‘Stille Nacht’ voor het eerst gezongen (dag, maand, jaar)?","24 december 1818"],["In welke plaats was die eerste uitvoering?","Oberndorf, bij Salzburg"],["Welk kerstliedje speelden astronauten in 1965 in de ruimte?","Jingle Bells"],["In welk jaar verscheen ‘A Christmas Carol’ van Dickens?","1843"],["Welke zingende cowboy stond in januari 1950 op 1 met het Rudolph-lied?","Gene Autry"]]},
+{n:"Rendieren, bomen en de wereld",q:[["Waar of niet waar: vrouwtjesrendieren krijgen een gewei.","Waar"],["Welke stad stuurt Londen elk jaar de kerstboom voor Trafalgar Square?","Oslo"],["Hoeveel rendieren trekken de slee in het gedicht ‘A Visit from St. Nicholas’ (1823)?","Acht"],["Op welke datum viert Zweden het Luciafeest?","13 december"],["Wat zit er verstopt in de Mexicaanse rosca de reyes? Het beeldje stelt voor…","Het kindje Jezus"]]},
+{n:"Plaatjesraadsel: welke kerstfilm?",e:1,q:[["🏠👦🪤🎄","Home Alone"],["💚👹🎁🚫","The Grinch"],["❤️🇬🇧✈️💌","Love Actually"],["🚂❄️🎫🔔","The Polar Express"],["🧝🏙️🍝🍁","Elf"]]},
+{n:"Muziek: artiest (1 pt) en titel (1 pt)",m:1,q:[["E8gmARGvPlI","Wham! – Last Christmas"],["yXQViqx6GMY","Mariah Carey – All I Want for Christmas Is You"],["j9jbdgZidu8","The Pogues ft. Kirsty MacColl – Fairytale of New York"],["YfF10ow4YEo","Kelly Clarkson – Underneath the Tree"],["nlR0MkrRklg","Ariana Grande – Santa Tell Me"],["bjQzJAKxTrE","Band Aid – Do They Know It’s Christmas?"],["QJ5DOWPGxwg","Michael Bublé – It’s Beginning to Look a Lot Like Christmas"]]},
+{n:"Deuntjes: welk kerstliedje?",d:1,q:[["E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4","Jingle Bells"],["g1 C1 C.5 D.5 C.5 b.5 a1 a1 a1 D1 D.5 E.5 D.5 C.5 b1 g1 g1","We Wish You a Merry Christmas"],["g1 C.75 C.25 C1 D1 E.75 E.25 E1.5 E.5 D.5 E.5 F1 b1 D1 C1","O Dennenboom"],["g1.5 a.5 g1 e3 g1.5 a.5 g1 e3 D2 D1 b3 C2 C1 g3","Stille Nacht"]]}];
+let S={p:[],links:{},n:2,t:[],r:0};
+try{Object.assign(S,JSON.parse(localStorage.kq||"{}"))}catch(e){}
+const save=()=>{try{localStorage.kq=JSON.stringify(S)}catch(e){}};
+const $=i=>document.getElementById(i),app=$("app");let next=null,back=null;
+function show(h,n,b){next=n;back=b;app.innerHTML=h+"<p>"+(b?'<button onclick="back()">◀</button>':"")+(n?'<button onclick="next()">Verder ▶</button>':"")+"</p>";save()}
+function setup(){if(!Array.isArray(S.p))S.p=[];
+show(`<h1>🎄 Kerstquiz 🎄</h1><p><input id="nm" placeholder="Naam speler" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key=='Enter')add()"> <button onclick="add()">+ Voeg toe</button></p><p>${S.p.map((n,i)=>`<button onclick="S.p.splice(${i},1);setup()">${n} ✕</button>`).join("")}</p><p>${S.p.length} spelers · Aantal teams <select id="nt" onchange="S.n=+this.value;save()">${[2,3,4,5,6,7,8,9,10,11,12].map(x=>`<option${x==S.n?" selected":""}>${x}</option>`).join("")}</select></p><p id="msg"></p><button onclick="draw()">🎲 Loot teams</button> <button onclick="test()">Fragmenten testen</button>${S.t.length?' <button onclick="round()">Hervat quiz</button>':""}`)}
+function add(){let n=$("nm").value.trim().replace(/</g,"&lt;");if(n){S.p.push(n);setup()}$("nm").focus()}
+function draw(){if(S.p.length<S.n){if($("msg"))$("msg").textContent=`Voor ${S.n} teams zijn minstens ${S.n} spelers nodig.`;return}
+let p=[...S.p];
+for(let i=p.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[p[i],p[j]]=[p[j],p[i]]}
+let k=S.n;S.t=[...Array(k)].map((_,i)=>({l:p.filter((_,x)=>x%k==i),s:[]}));S.r=0;
+reveal()}
+let run=0;
+function reveal(){const me=++run,q=[];for(let x=0;q.length<S.p.length;x++)S.t.forEach((t,i)=>{if(t.l[x])q.push([t.l[x],i])});
+show(`<h1>🎅 De grote loting 🎄</h1><div id="stage"><span class="gift">🎁</span><h2 id="who">&nbsp;</h2></div><div class="teams">${S.t.map((t,i)=>`<div id="t${i}"><b>Team ${i+1}</b></div>`).join("")}</div><p id="after"><button onclick="skip()">Sla animatie over</button></p>`,round,setup);
+const alive=()=>me==run&&$("stage");
+const put=([n,i])=>$("t"+i).insertAdjacentHTML("beforeend",`<div class="pop">${n}</div>`);
+const done=()=>{run++;stop();$("stage").innerHTML='<h2 class="pop">🎉 De teams zijn bekend! 🎉</h2>';$("after").innerHTML='<button onclick="draw()">Opnieuw loten</button>';party()};
+window.skip=()=>{q.splice(0).forEach(put);done()};
+(function step(){if(!alive())return;if(!q.length)return done();
+$("stage").innerHTML='<span class="gift">🎁</span><h2>&nbsp;</h2>';
+setTimeout(()=>{if(!alive())return;let e=q.shift();$("stage").innerHTML=`<span class="gift open">✨</span><h2 class="pop big2">${e[0]} → Team ${e[1]+1}</h2>`;put(e);play("C.3 E.3 G.6");setTimeout(step,1100)},900)})()}
+function party(){for(let i=0;i<70;i++){let c=document.createElement("i");c.className="fall";c.textContent=["🎊","❄️","⭐","🎄","🎁"][i%5];c.style.left=Math.random()*97+"vw";c.style.animationDelay=Math.random()*1.5+"s";document.body.append(c);setTimeout(()=>c.remove(),5500)}}
+function round(){stop();if(S.r>=R.length)return end();let r=R[S.r];show(`<h1>Ronde ${S.r+1}</h1><h2>${r.n}</h2><p>Schrijf de antwoorden op. Na de ronde kijken we na.</p>`,()=>ask(0,false),setup)}
+let ac;const F={e:330,g:392,a:440,b:494,C:523,D:587,E:659,F:698,G:784,A:880,B:988};
+function stop(){if(ac)ac.close();ac=null}
+function play(m){stop();ac=new(window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime+.1,prev="";
+for(const n of m.split(" ")){let k=n[0],d=+n.slice(1)*.45,f=F[k];
+let o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.01,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d}}
+function hush(){if($("v"))$("v").innerHTML=""}
+function video(v){let l=S.links[v]||"",m=l.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/),t=l.match(/[?&]t=(\d+)/),id=m?m[1]:v,at=m?(t?t[1]:0):(v=="j9jbdgZidu8"?0:40);
+$("v").innerHTML=`<iframe allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&controls=0&fs=0&rel=0&start=${at}"></iframe><div class="cover">🎵<small>Geen geluid? Tik in het midden.</small></div>`}
+function test(){show('<h1>Fragmenten testen</h1><p>Niet op de tv! Werkt er een niet, plak dan een andere YouTube-link.</p><div class="vid" id="v"></div>'+R.filter(r=>r.m).flatMap(r=>r.q).map(([v,a])=>`<p><small>${a}</small><br><input value="${(S.links[v]||"").replace(/"/g,"")}" onchange="S.links['${v}']=this.value.trim();save()"><button onclick="video('${v}')">Test</button></p>`).join(""),null,setup)}
+function ask(i,ans){let r=R[S.r],[q,a]=r.q[i];
+stop();hush();let body=r.m?`<div class="big">🎵 ${i+1}</div><div class="vid" id="v"></div><button onclick="video('${q}')">▶ Laad fragment</button><button onclick="hush()">⏹ Stop</button>`:r.d?`<div class="big">🎶</div><button onclick="play('${q}')">▶ Speel</button><button onclick="stop()">⏹ Stop</button>`:r.e?`<div class="big">${q}</div>`:`<h2>${q}</h2>`;
+show(`<p>${ans?"Antwoorden":"Vraag"} ${i+1}/${r.q.length} · ${r.n}</p>${body}${ans?`<div class="a">✔ ${a}</div>`:""}`,
+i+1<r.q.length?()=>ask(i+1,ans):ans?score:()=>show("<h1>Pennen neer!</h1><h2>Tijd om na te kijken.</h2>",()=>ask(0,true),()=>ask(i,false)),
+i?()=>ask(i-1,ans):round)}
+function score(){show(`<h1>Punten ronde ${S.r+1}</h1>${S.t.map((t,i)=>`<p>Team ${i+1} (${t.l.join(", ")}) <input type="number" id="s${i}" value="${t.s[S.r]||0}" style="width:4em"></p>`).join("")}`,()=>{S.t.forEach((t,i)=>t.s[S.r]=+$("s"+i).value||0);S.r++;board()},()=>ask(0,true))}
+const tot=t=>t.s.reduce((a,b)=>a+b,0);
+function list(){return[...S.t.keys()].sort((a,b)=>tot(S.t[b])-tot(S.t[a])).map(i=>`<h2>Team ${i+1}: ${tot(S.t[i])} punten<br><small>${S.t[i].l.join(", ")}</small></h2>`).join("")}
+function board(){show("<h1>Tussenstand</h1>"+list(),round)}
+function end(){show("<h1>🏆 Einduitslag 🏆</h1>"+list()+"<p>Bij gelijke stand: hoeveel coupletten heeft ‘Stille Nacht’? (6)</p>",null,setup)}
+onkeydown=e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(["ArrowRight","PageDown"," "].includes(e.key)&&next){e.preventDefault();next()}if(["ArrowLeft","PageUp"].includes(e.key)&&back)back()};
+setup();
+</script>
